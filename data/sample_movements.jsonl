@@ -1,0 +1,4 @@
+{"type": "loan", "isbn": "9780134685991", "title": "Effective Java", "user_id": "U-101", "timestamp": "2026-11-28T10:15:00", "days": 10}
+{"type": "return", "isbn": "9780134685991", "title": "Effective Java", "user_id": "U-101", "timestamp": "2026-11-30T14:20:00", "condition": "good"}
+{"type": "loan", "isbn": "9781492056355", "title": "Fluent Python", "user_id": "U-202", "timestamp": "2026-11-29T09:00:00", "days": 14}
+{"type": "return", "isbn": "0134685997", "title": "Effective Java 2nd Ed", "user_id": "U-303", "timestamp": "2026-11-29T16:45:00", "condition": "worn"}
