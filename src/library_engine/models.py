@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any
 
+from library_engine.exceptions import BookNotAvailableError, InvalidBookDataError
+
 
 class JsonSerializableMixin:
     """Mixin para serializar cualquier modelo con to_dict() a JSON."""
@@ -34,7 +36,7 @@ class LibraryMovement(JsonSerializableMixin, ABC):
     def isbn(self, value: str) -> None:
         cleaned = value.replace("-", "").strip()
         if not self.is_valid_isbn(cleaned):
-            raise ValueError(f"ISBN inválido: {value}")
+            raise InvalidBookDataError(f"ISBN inválido: {value}")
         self._isbn = cleaned
 
     @staticmethod
@@ -50,18 +52,16 @@ class LibraryMovement(JsonSerializableMixin, ABC):
             user_id = str(raw["user_id"])
             timestamp = datetime.fromisoformat(str(raw["timestamp"]))
         except (KeyError, ValueError, TypeError) as exc:
-            raise ValueError(f"Estructura inválida en registro: {raw}") from exc
+            raise InvalidBookDataError(f"Estructura inválida en registro: {raw}") from exc
 
         if mov_type == "loan":
             days = int(raw.get("days", 7))
-            return LoanMovement(
-                isbn, title, user_id, timestamp, days=days, max_days=max_loan_days
-            )
+            return LoanMovement(isbn, title, user_id, timestamp, days=days, max_days=max_loan_days)
         if mov_type == "return":
             condition = str(raw.get("condition", "good"))
             return ReturnMovement(isbn, title, user_id, timestamp, condition=condition)
 
-        raise ValueError(f"Tipo de movimiento desconocido: {mov_type}")
+        raise InvalidBookDataError(f"Tipo de movimiento desconocido: {mov_type}")
 
     @abstractmethod
     def movement_type(self) -> str:
@@ -78,10 +78,7 @@ class LibraryMovement(JsonSerializableMixin, ABC):
         }
 
     def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__name__}(isbn={self.isbn!r}, "
-            f"user_id={self.user_id!r}, ts={self.timestamp.isoformat()!r})"
-        )
+        return f"{self.__class__.__name__}(isbn={self.isbn!r}, user_id={self.user_id!r}, ts={self.timestamp.isoformat()!r})"
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, LibraryMovement):
@@ -109,7 +106,7 @@ class LoanMovement(LibraryMovement):
     ) -> None:
         super().__init__(isbn, title, user_id, timestamp)
         if days <= 0 or days > max_days:
-            raise ValueError(
+            raise BookNotAvailableError(
                 f"Préstamo solicitado por {days} días excede el máximo de {max_days}."
             )
         self.days = days

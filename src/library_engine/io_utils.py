@@ -7,6 +7,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TextIO
 
+from library_engine.exceptions import InvalidBookDataError
+
 logger = logging.getLogger(__name__)
 
 
@@ -21,7 +23,9 @@ def stream_jsonl_records(filepath: Path) -> Generator[dict[str, Any], None, None
                 yield json.loads(line)
             except json.JSONDecodeError as exc:
                 logger.warning("Línea %d corrupta ignorada: %s", line_num, exc)
-                raise ValueError(f"JSON inválido en línea {line_num}") from exc
+                raise InvalidBookDataError(
+                    f"JSON inválido en línea {line_num}"
+                ) from exc
 
 
 def batch_iterator(
