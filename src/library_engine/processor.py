@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from library_engine.config import Settings
 from library_engine.decorators import async_ttl_cache, measure_time
 from library_engine.exceptions import ExternalCatalogTimeoutError, LibraryError
 from library_engine.io_utils import report_session
@@ -24,16 +25,9 @@ async def fetch_book_metadata(isbn: str) -> dict[str, Any]:
 
 
 class LibraryProcessor:
-    def __init__(
-        self,
-        max_concurrency: int = 5,
-        catalog_api_timeout: float = 1.5,
-        max_loan_days: int = 14,
-    ) -> None:
-        self.max_concurrency = max_concurrency
-        self.catalog_api_timeout = catalog_api_timeout
-        self.max_loan_days = max_loan_days
-        self.semaphore = asyncio.Semaphore(max_concurrency)
+    def __init__(self, settings: Settings | None = None) -> None:
+        self.settings = settings or Settings()
+        self.semaphore = asyncio.Semaphore(self.settings.max_concurrency)
 
     async def enrich_movement(
         self, movement: LibraryMovement
@@ -43,7 +37,7 @@ class LibraryProcessor:
             try:
                 meta = await asyncio.wait_for(
                     fetch_book_metadata(movement.isbn),
-                    timeout=self.catalog_api_timeout,
+                    timeout=self.settings.catalog_api_timeout,
                 )
             except TimeoutError as exc:
                 raise ExternalCatalogTimeoutError(
@@ -62,7 +56,7 @@ class LibraryProcessor:
         for raw in raw_records:
             try:
                 mov = LibraryMovement.from_raw_dict(
-                    raw, max_loan_days=self.max_loan_days
+                    raw, max_loan_days=self.settings.max_loan_days
                 )
                 valid.append(mov)
             except LibraryError as exc:
