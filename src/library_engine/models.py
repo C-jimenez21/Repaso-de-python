@@ -41,6 +41,28 @@ class LibraryMovement(JsonSerializableMixin, ABC):
     def is_valid_isbn(isbn: str) -> bool:
         return len(isbn) in (10, 13) and isbn.isdigit()
 
+    @classmethod
+    def from_raw_dict(cls, raw: dict[str, Any], max_loan_days: int = 14) -> LibraryMovement:
+        try:
+            mov_type = raw["type"]
+            isbn = str(raw["isbn"])
+            title = str(raw["title"])
+            user_id = str(raw["user_id"])
+            timestamp = datetime.fromisoformat(str(raw["timestamp"]))
+        except (KeyError, ValueError, TypeError) as exc:
+            raise ValueError(f"Estructura inválida en registro: {raw}") from exc
+
+        if mov_type == "loan":
+            days = int(raw.get("days", 7))
+            return LoanMovement(
+                isbn, title, user_id, timestamp, days=days, max_days=max_loan_days
+            )
+        if mov_type == "return":
+            condition = str(raw.get("condition", "good"))
+            return ReturnMovement(isbn, title, user_id, timestamp, condition=condition)
+
+        raise ValueError(f"Tipo de movimiento desconocido: {mov_type}")
+
     @abstractmethod
     def movement_type(self) -> str:
         ...
