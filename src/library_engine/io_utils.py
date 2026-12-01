@@ -1,9 +1,11 @@
 import itertools
 import json
 import logging
+import time
 from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 logger = logging.getLogger(__name__)
 
@@ -28,3 +30,18 @@ def batch_iterator(
     """Agrupa elementos de un iterador en lotes usando itertools.batched."""
     for batch in itertools.batched(iterable, batch_size):
         yield list(batch)
+
+
+@contextmanager
+def report_session(output_path: Path) -> Generator[TextIO, None, None]:
+    """Context manager que gestiona el archivo de salida y registra tiempos de sesión."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    start = time.perf_counter()
+    logger.info("Iniciando sesión de reporte en %s", output_path)
+    file = output_path.open("w", encoding="utf-8")
+    try:
+        yield file
+    finally:
+        file.close()
+        elapsed = time.perf_counter() - start
+        logger.info("Sesión de reporte finalizada en %.3f s", elapsed)
