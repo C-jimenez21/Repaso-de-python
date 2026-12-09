@@ -15,23 +15,17 @@ tooling, testing y CI.
 ## Requisitos
 
 - Python 3.12 o superior
-- [uv](https://docs.astral.sh/uv/) (recomendado) o `pip`
+- [Poetry](https://python-poetry.org/) 2.x
 
 ## Instalación
 
-Con uv:
-
 ```bash
-uv sync --extra dev
+pipx install poetry   # solo si aún no tienes Poetry
+poetry install
 ```
 
-Con venv + pip:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
+`poetry install` crea el entorno virtual e instala las dependencias principales
+junto con el grupo `dev` (pytest, mypy y ruff).
 
 ## Configuración
 
@@ -49,7 +43,7 @@ Copia `.env.example` a `.env` y ajusta los valores:
 ## Uso
 
 ```bash
-uv run python -m library_engine.main
+poetry run python -m library_engine.main
 ```
 
 El pipeline lee `data/sample_movements.jsonl`, procesa en lotes de 3 y escribe
@@ -78,8 +72,8 @@ El pipeline lee `data/sample_movements.jsonl`, procesa en lotes de 3 y escribe
 │   └── test_processor.py
 ├── .github/workflows/ci.yml
 ├── .env.example
-├── pyproject.toml
-└── uv.lock
+├── poetry.lock
+└── pyproject.toml
 ```
 
 ## Arquitectura del pipeline
@@ -96,9 +90,9 @@ El pipeline lee `data/sample_movements.jsonl`, procesa en lotes de 3 y escribe
 ## Calidad
 
 ```bash
-uv run ruff check src tests
-uv run mypy src
-uv run pytest --cov=library_engine --cov-report=term-missing --cov-fail-under=80
+poetry run ruff check src tests
+poetry run mypy src
+poetry run pytest --cov=library_engine --cov-report=term-missing --cov-fail-under=80
 ```
 
 El workflow `.github/workflows/ci.yml` ejecuta las tres comprobaciones en cada
